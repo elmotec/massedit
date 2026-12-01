@@ -1194,6 +1194,29 @@ class TestWriteUnchangedFile(unittest.TestCase):
         self.assertNotEqual(os.stat(self.file_name).st_mtime_ns, self.mtime_ns)
 
 
+class TestGeneratedFixer(unittest.TestCase):
+    """Test the stub generated with --generate."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+
+    def test_generated_fixer_changes_nothing(self):
+        """The generated stub runs through massedit and changes nothing."""
+        massedit.generate_fixer_file(os.path.join(self.tmp_dir.name, "stub_fixer.py"))
+        file_name = os.path.join(self.tmp_dir.name, "input.txt")
+        with open(file_name, "w", encoding="utf-8") as fh:
+            fh.write(zen)
+        self.addCleanup(sys.modules.pop, "stub_fixer", None)
+        with mock.patch.object(sys, "path", [self.tmp_dir.name, *sys.path]):
+            processed = massedit.edit_files(
+                [file_name], functions=["stub_fixer:fixit"], dry_run=False
+            )
+        self.assertEqual(processed, [os.path.abspath(file_name)])
+        with open(file_name, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), zen)
+
+
 if __name__ == "__main__":
     logging.basicConfig(stream=sys.stdout, level=logging.ERROR)
     try:

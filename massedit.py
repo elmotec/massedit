@@ -642,6 +642,9 @@ def get_paths(patterns, start_dirs=None, max_depth=1):
 fixer_template = """\
 #!/usr/bin/env python
 
+import re
+
+
 def fixit(lines, file_name):
     '''Edit files passed to massedit
 
@@ -662,7 +665,8 @@ def fixit(lines, file_name):
     changed_lines = []
     for lineno, line in enumerate(lines):
         # See https://regex101.com/?filterFlavors=python
-        changed_line = line.sub(pat, repl, line)
+        # changed_line = re.sub(r"pattern", r"replacement", line)
+        changed_line = line
         changed_lines.append(changed_line)
     return changed_lines
 
