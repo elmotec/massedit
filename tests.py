@@ -1155,6 +1155,45 @@ class TestMultipleExpressions(unittest.TestCase):
         self.assertIn("ignoring duplicate expression line + 'x'", log_sink.log)
 
 
+class TestWriteUnchangedFile(unittest.TestCase):
+    """Test that --write leaves files without changes alone."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+        self.file_name = os.path.join(self.tmp_dir.name, "crlf.txt")
+        self.content = b"first line\r\nsecond line\r\n"
+        with open(self.file_name, "wb") as fh:
+            fh.write(self.content)
+        self.mtime_ns = 1_000_000_000 * 1_000_000_000
+        os.utime(self.file_name, ns=(self.mtime_ns, self.mtime_ns))
+
+    def edit_file(self, expression):
+        """Apply the expression to the file with --write."""
+        editor = massedit.MassEdit(dry_run=False)
+        editor.append_code_expr(expression)
+        return editor.edit_file(self.file_name)
+
+    def read_file(self):
+        """Read back the file without newline translation."""
+        with open(self.file_name, "rb") as fh:
+            return fh.read()
+
+    def test_unchanged_file_is_not_rewritten(self):
+        """Nothing matches: the bytes and the mtime of the file are kept."""
+        diffs = self.edit_file("line.replace('absent', 'present')")
+        self.assertEqual(diffs, [])
+        self.assertEqual(self.read_file(), self.content)
+        self.assertEqual(os.stat(self.file_name).st_mtime_ns, self.mtime_ns)
+
+    def test_changed_file_is_written(self):
+        """Something matches: the file is written."""
+        diffs = self.edit_file("line.replace('second', '2nd')")
+        self.assertNotEqual(diffs, [])
+        self.assertIn(b"2nd line", self.read_file())
+        self.assertNotEqual(os.stat(self.file_name).st_mtime_ns, self.mtime_ns)
+
+
 if __name__ == "__main__":
     logging.basicConfig(stream=sys.stdout, level=logging.ERROR)
     try:

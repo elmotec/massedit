@@ -330,7 +330,8 @@ class MassEdit:
         if not self.dry_run:
             if file_name == "-":
                 sys.stdout.writelines(to_lines)
-            else:
+            elif to_lines != from_lines or self.newline is not None:
+                # Leave unchanged files alone unless --newline asks to rewrite.
                 self.write_to(file_name, to_lines)
         return list(diffs)
 
