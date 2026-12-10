@@ -724,6 +724,49 @@ class TestMassEditWalk(unittest.TestCase):  # pylint: disable=R0904
                 new_lines = fh.readlines()
             self.assertEqual(new_lines, ["some text " + str(ii)])
 
+    def test_several_paths_with_directory(self):
+        """Check that file paths given with their directory are processed."""
+        arguments = [
+            "massedit.py",
+            "-w",
+            "-e",
+            "re.sub('text', 'blah blah', line)",
+            self.file_names[0],
+            self.file_names[2],
+        ]
+        processed_files = massedit.command_line(arguments)
+        self.assertEqual(
+            sorted(processed_files), sorted([self.file_names[0], self.file_names[2]])
+        )
+        for ii, file_name in enumerate(self.file_names):
+            with open(file_name) as fh:
+                new_lines = fh.readlines()
+            expected = "some text " if ii == 1 else "some blah blah "
+            self.assertEqual(new_lines, [expected + str(ii)])
+
+    def test_pattern_with_directory_skips_subdirectories(self):
+        """Check that dir/*.txt does not match files in dir/sub/."""
+        nested_directory = self.workspace.get_directory(parent_dir=self.subdirectory)
+        nested_file_name = self.workspace.get_file(
+            parent_dir=nested_directory, extension=".txt"
+        )
+        with open(nested_file_name, "w+") as fh:
+            fh.write("some text 3")
+        arguments = [
+            "massedit.py",
+            "-w",
+            "-e",
+            "re.sub('text', 'blah blah', line)",
+            os.path.join(self.subdirectory, "*.txt"),
+        ]
+        processed_files = massedit.command_line(arguments)
+        self.assertEqual(sorted(processed_files), sorted(self.file_names))
+        for ii, file_name in enumerate(self.file_names):
+            with open(file_name) as fh:
+                self.assertEqual(fh.readlines(), ["some blah blah " + str(ii)])
+        with open(nested_file_name) as fh:
+            self.assertEqual(fh.readlines(), ["some text 3"])
+
 
 class TestIsList(unittest.TestCase):
     """Test the is_list function."""
