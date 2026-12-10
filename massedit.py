@@ -608,18 +608,32 @@ def parse_command_line(argv):
 
 
 def get_paths(patterns, start_dirs=None, max_depth=1):
-    """Retrieve files that match any of the patterns."""
-    # Shortcut: if there is only one pattern, make sure we process just that.
-    if len(patterns) == 1 and not start_dirs:
-        pattern = patterns[0]
-        if pattern == "-":
-            yield pattern
+    """Retrieve files that match any of the patterns.
+
+    Without start_dirs, a pattern with a directory part (e.g. src/*.py or
+    the src/a.py src/b.py paths the shell expands it to) only matches the
+    files of that directory. The other patterns are looked for in start_dirs
+    (the current directory by default) and their subdirectories.
+
+    """
+    if len(patterns) == 1 and patterns[0] == "-" and not start_dirs:
+        yield "-"
+        return
+
+    if not start_dirs:
+        walk_patterns = []
+        for pattern in patterns:
+            directory, base_pattern = os.path.split(pattern)
+            if not directory:
+                walk_patterns.append(pattern)
+                continue
+            # Only the files of directory itself, not of its subdirectories.
+            _, _, files = next(os.walk(directory), (directory, [], []))
+            for name in fnmatch.filter(files, base_pattern):
+                yield os.path.join(directory, name)
+        if not walk_patterns:
             return
-        directory = os.path.dirname(pattern)
-        if directory:
-            patterns = [os.path.basename(pattern)]
-            start_dirs = directory
-            max_depth = 1
+        patterns = walk_patterns
 
     if not start_dirs or start_dirs == ".":
         start_dirs = os.getcwd()
