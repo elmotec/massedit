@@ -243,6 +243,7 @@ for release history.
 Contributor acknowledgement
 ---------------------------
 
+https://github.com/hanming5
 https://github.com/myint
 https://github.com/tgoodlet
 https://github.com/ALFNeT
