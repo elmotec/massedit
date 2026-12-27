@@ -1,3 +1,14 @@
+## v0.73.0 (2026-12-27)
+
+### Feat
+
+- apply repeated -e/-f options and add --expression-file (#37, thanks @hanming5)
+- guess expression, function or executable when no option is given (#35)
+
+### Fix
+
+- keep line endings of --executable output (#36, thanks @hanming5)
+
 ## v0.72.0 (2026-10-27)
 
 
